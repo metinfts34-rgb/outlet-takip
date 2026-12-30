@@ -2,6 +2,7 @@ import json
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -43,11 +44,11 @@ URLS = {
 }
 
 ANAHTAR_KELIMELER = []
+BAD_TITLES = {"alışverişe başla", "incele", "sepete ekle", "ürünü incele", "detaylar"}
 
 STATE_FILE = Path("gorulen_urunler.json")
 TG_TOKEN = os.environ["TG_TOKEN"].strip()
 TG_CHAT_ID = os.environ["TG_CHAT_ID"].strip()
-
 
 def send_telegram(text):
     resp = requests.post(
@@ -57,40 +58,51 @@ def send_telegram(text):
     )
     resp.raise_for_status()
 
+def title_from_url(url):
+    slug = urlparse(url).path.rstrip("/").split("/")[-1]
+    slug = re.sub(r"\.html$", "", slug)
+    slug = re.sub(r"-\d{6,}$", "", slug)
+    slug = slug.lstrip("_").replace("-", " ")
+    return slug.title()[:110]
 
 def extract_products(store, html):
     soup = BeautifulSoup(html, "html.parser")
     items = {}
     for a in soup.select("a[href]"):
         href = a.get("href", "").strip()
-        title = " ".join(a.get_text().split())
-        if len(title) < 12:
-            continue
-        if ANAHTAR_KELIMELER and not any(k.lower() in title.lower() for k in ANAHTAR_KELIMELER):
-            continue
+        raw_title = " ".join(a.get_text().split())
 
         full = None
         if store == "Teknosa Outlet" and "-p-" in href:
-            full = href if href.startswith("http") else f"https://teknosa.com{href}"
+            full = href if href.startswith("http") else "https://www." + f"teknosa.com{href}"
         elif store == "MediaMarkt Outlet" and "/product/" in href:
-            full = href if href.startswith("http") else f"https://mediamarkt.com.tr{href}"
+            full = href if href.startswith("http") else "https://www." + f"mediamarkt.com.tr{href}"
         elif store == "Vatan Fırsat" and href.endswith(".html") and "/firsat-urunler" not in href:
-            full = href if href.startswith("http") else f"https://vatanbilgisayar.com{href}"
+            full = href if href.startswith("http") else "https://www." + f"vatanbilgisayar.com{href}"
         elif store.startswith("Amazon") and "/dp/" in href:
             asin_match = re.search(r"/dp/([A-Z0-9]{10})", href)
             if asin_match:
                 full = "https://www." + f"amazon.com.tr/dp/{asin_match.group(1)}"
 
-        if full:
-            parent_text = " ".join(a.parent.parent.get_text().split()) if a.parent and a.parent.parent else ""
-            price_match = re.search(
-                r"(\d{1,3}(?:\.\d{3})*(?:,\d{2})?\s*TL|₺\s*\d{1,3}(?:\.\d{3})*)",
-                parent_text,
-            )
-            price = price_match.group(1) if price_match else "—"
+        if not full:
+            continue
+
+        title = raw_title
+        if len(title) < 12 or title.lower() in BAD_TITLES:
+            title = title_from_url(full)
+        if len(title) < 8:
+            continue
+        if ANAHTAR_KELIMELER and not any(k.lower() in title.lower() for k in ANAHTAR_KELIMELER):
+            continue
+
+        card = a.find_parent(["article", "li", "div"])
+        card_text = " ".join(card.get_text().split()) if card else ""
+        prices = re.findall(r"(\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL|₺\s*\d{1,3}(?:\.\d{3})+)", card_text)
+        price = prices[-1] if prices else "—"
+
+        if full not in items or items[full]["price"] == "—":
             items[full] = {"title": title[:110], "price": price}
     return items
-
 
 def main():
     seen = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
@@ -100,16 +112,17 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
+            locale="tr-TR",
             user_agent=(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-            )
+            ),
         )
         page = context.new_page()
         for store, url in URLS.items():
             try:
                 page.goto(url, wait_until="domcontentloaded", timeout=35000)
-                page.wait_for_timeout(4500)
+                page.wait_for_timeout(5000)
                 found = extract_products(store, page.content())
                 counts[store] = len(found)
                 for link, meta in found.items():
@@ -127,7 +140,6 @@ def main():
     if first_run:
         ozet = "\n".join(f"- {k}: {v}" for k, v in counts.items())
         send_telegram(f"Outlet takip başladı. İlk tarama:\n{ozet}")
-
 
 if __name__ == "__main__":
     main()
