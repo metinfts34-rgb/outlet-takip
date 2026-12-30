@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
@@ -44,12 +45,18 @@ FIYAT_TG_TOKEN = os.environ["FIYAT_TG_TOKEN"].strip()
 TG_CHAT_ID = os.environ["TG_CHAT_ID"].strip()
 
 def send_telegram(text):
-    resp = requests.post(
-        f"{TG_API_BASE}/bot{FIYAT_TG_TOKEN}/sendMessage",
-        data={"chat_id": TG_CHAT_ID, "text": text},
-        timeout=20,
-    )
-    resp.raise_for_status()
+    for attempt in range(3):
+        try:
+            resp = requests.post(
+                f"{TG_API_BASE}/bot{FIYAT_TG_TOKEN}/sendMessage",
+                data={"chat_id": TG_CHAT_ID, "text": text},
+                timeout=20,
+            )
+            resp.raise_for_status()
+            return
+        except requests.RequestException as exc:
+            print(f"Telegram deneme {attempt + 1} başarısız: {exc}")
+            time.sleep(3)
 
 def clean_url(url):
     return url.split("?")[0].split("#")[0].rstrip("/")
@@ -178,6 +185,7 @@ def main():
                             send_telegram(
                                 f"Yeni İndirim ({source})\n{meta['title']}\nFiyat: {meta['price']}\n{link}"
                             )
+                            time.sleep(0.5)
             except Exception as exc:
                 counts[source] = f"Hata: {exc}"
         browser.close()
