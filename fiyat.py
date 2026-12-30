@@ -15,15 +15,30 @@ INDIRIM_URLS = {
         "https://www." + "akakce.com" + "/fiyati-dusen-urunler/"
     ),
     "Amazon Günün Fırsatları": "https://www." + "amazon.com.tr" + "/deals",
+    "Teknosa Gece Fırsatları": (
+        "https://www." + "teknosa.com" + "/gece-firsatlari-c-3067"
+    ),
     "Teknosa Tekno Fırsat": "https://www." + "teknosa.com" + "/tekno-firsat",
-    "Teknosa Kampanyalar": "https://www." + "teknosa.com" + "/kampanyalar/",
     "MediaMarkt Avantajlı Ürünler": (
         "https://www." + "mediamarkt.com.tr" + "/tr/campaign/avantajli-urunler"
     ),
     "MediaMarkt Kampanyalar": (
         "https://www." + "mediamarkt.com.tr" + "/tr/campaign/kampanyalar"
     ),
-    "Vatan Kampanyalar": "https://www." + "vatanbilgisayar.com" + "/kampanya",
+    "Vatan Web'e Özel Genel": (
+        "https://www." + "vatanbilgisayar.com" + "/webeozel-urunler"
+    ),
+    "Vatan Web'e Özel Notebook": (
+        "https://www." + "vatanbilgisayar.com" + "/webeozel-urunler/notebook/"
+    ),
+    "Vatan Web'e Özel Telefon": (
+        "https://www."
+        + "vatanbilgisayar.com"
+        + "/webeozel-urunler/cep-telefonu-modelleri/"
+    ),
+    "Vatan Web'e Özel TV": (
+        "https://www." + "vatanbilgisayar.com" + "/webeozel-urunler/televizyon/"
+    ),
 }
 
 ANAHTAR_KELIMELER = []
@@ -126,6 +141,7 @@ def extract_deals(source, html):
         elif (
             source.startswith("Vatan")
             and href.endswith(".html")
+            and "/webeozel-urunler" not in href
             and "/kampanya" not in href
         ):
             full = (
