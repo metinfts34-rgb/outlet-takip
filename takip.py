@@ -45,6 +45,7 @@ URLS = {
 
 ANAHTAR_KELIMELER = []
 BAD_TITLES = {"alışverişe başla", "incele", "sepete ekle", "ürünü incele", "detaylar"}
+PRICE_RE = re.compile(r"(\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL|₺\s*\d{1,3}(?:\.\d{3})+)")
 
 STATE_FILE = Path("gorulen_urunler.json")
 TG_TOKEN = os.environ["TG_TOKEN"].strip()
@@ -58,12 +59,29 @@ def send_telegram(text):
     )
     resp.raise_for_status()
 
+def clean_url(url):
+    return url.split("?")[0].split("#")[0].rstrip("/")
+
 def title_from_url(url):
     slug = urlparse(url).path.rstrip("/").split("/")[-1]
     slug = re.sub(r"\.html$", "", slug)
+    slug = re.sub(r"-p-\d+$", "", slug)
     slug = re.sub(r"-\d{6,}$", "", slug)
     slug = slug.lstrip("_").replace("-", " ")
-    return slug.title()[:110]
+    return slug.title().strip()[:110]
+
+def find_price(tag):
+    node = tag
+    for _ in range(5):
+        if not node:
+            break
+        text = " ".join(node.get_text().split())
+        if len(text) <= 450:
+            matches = PRICE_RE.findall(text)
+            if matches:
+                return matches[-1]
+        node = node.parent
+    return "—"
 
 def extract_products(store, html):
     soup = BeautifulSoup(html, "html.parser")
@@ -87,6 +105,7 @@ def extract_products(store, html):
         if not full:
             continue
 
+        full = clean_url(full)
         title = raw_title
         if len(title) < 12 or title.lower() in BAD_TITLES:
             title = title_from_url(full)
@@ -95,17 +114,14 @@ def extract_products(store, html):
         if ANAHTAR_KELIMELER and not any(k.lower() in title.lower() for k in ANAHTAR_KELIMELER):
             continue
 
-        card = a.find_parent(["article", "li", "div"])
-        card_text = " ".join(card.get_text().split()) if card else ""
-        prices = re.findall(r"(\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL|₺\s*\d{1,3}(?:\.\d{3})+)", card_text)
-        price = prices[-1] if prices else "—"
-
+        price = find_price(a)
         if full not in items or items[full]["price"] == "—":
             items[full] = {"title": title[:110], "price": price}
     return items
 
 def main():
-    seen = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
+    raw_seen = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
+    seen = {clean_url(k): v for k, v in raw_seen.items()}
     first_run = len(seen) == 0
     counts = {}
 
