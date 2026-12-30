@@ -10,36 +10,52 @@ from playwright.sync_api import sync_playwright
 TG_API_BASE = "https://api." + "telegram.org"
 
 URLS = {
-    "Teknosa Outlet": "https://www." + "teknosa.com",
-    "MediaMarkt Outlet": "https://www." + "mediamarkt.com.tr/tr/category/outlet-753011.html",
-    "Vatan Fırsat": "https://www." + "vatanbilgisayar.com",
+    "Teknosa Outlet": "https://www." + "teknosa.com" + "/outlet",
+    "MediaMarkt Outlet": (
+        "https://www." + "mediamarkt.com.tr" + "/tr/category/outlet-753011.html"
+    ),
+    "Vatan Fırsat": "https://www." + "vatanbilgisayar.com" + "/firsat-urunler",
     "Amazon Outlet Genel": (
-        "https://www." + "amazon.com.tr/Outlet-Reyonu-%C4%B0kinci-El/s"
-        "?srs=21034466031&rh=n%3A21034466031%2Cp_n_condition-type%3A13818537031"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Outlet-Reyonu-%C4%B0kinci-El/s"
+        + "?srs=21034466031&rh=n%3A21034466031%2Cp_n_condition-type%3A13818537031"
     ),
     "Amazon Depo Genel": (
-        "https://www." + "amazon.com.tr/Amazon-Depo/s"
-        "?srs=44219324031&rh=n%3A44219324031&fs=true"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Amazon-Depo/s"
+        + "?srs=44219324031&rh=n%3A44219324031&fs=true"
     ),
     "Amazon Outlet Bilgisayar": (
-        "https://www." + "amazon.com.tr/Bilgisayar-Outlet-Reyonu/s"
-        "?srs=21034475031&rh=n%3A21034475031"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Bilgisayar-Outlet-Reyonu/s"
+        + "?srs=21034475031&rh=n%3A21034475031"
     ),
     "Amazon Depo Bilgisayar": (
-        "https://www." + "amazon.com.tr/Bilgisayar-Amazon-Depo/s"
-        "?rh=n%3A12466439031%2Cp_6%3AA215JX4S9CANSO"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Bilgisayar-Amazon-Depo/s"
+        + "?rh=n%3A12466439031%2Cp_6%3AA215JX4S9CANSO"
     ),
     "Amazon İkinci El Bilgisayar": (
-        "https://www." + "amazon.com.tr/Bilgisayar-%C4%B0kinci-El/s"
-        "?rh=n%3A12466439031%2Cp_n_condition-type%3A13818537031"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Bilgisayar-%C4%B0kinci-El/s"
+        + "?rh=n%3A12466439031%2Cp_n_condition-type%3A13818537031"
     ),
     "Amazon İkinci El Bileşen": (
-        "https://www." + "amazon.com.tr/Bilgisayar-Bile%C5%9Fenleri-%C4%B0kinci-El/s"
-        "?rh=n%3A12601896031%2Cp_n_condition-type%3A13818537031"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Bilgisayar-Bile%C5%9Fenleri-%C4%B0kinci-El/s"
+        + "?rh=n%3A12601896031%2Cp_n_condition-type%3A13818537031"
     ),
     "Amazon İkinci El Ofis PC": (
-        "https://www." + "amazon.com.tr/Ofis-PCleri-%C4%B0kinci-El-Bilgisayar/s"
-        "?rh=n%3A15290784031%2Cp_n_condition-type%3A13818537031"
+        "https://www."
+        + "amazon.com.tr"
+        + "/Ofis-PCleri-%C4%B0kinci-El-Bilgisayar/s"
+        + "?rh=n%3A15290784031%2Cp_n_condition-type%3A13818537031"
     ),
 }
 
@@ -51,6 +67,7 @@ STATE_FILE = Path("gorulen_urunler.json")
 TG_TOKEN = os.environ["TG_TOKEN"].strip()
 TG_CHAT_ID = os.environ["TG_CHAT_ID"].strip()
 
+
 def send_telegram(text):
     resp = requests.post(
         f"{TG_API_BASE}/bot{TG_TOKEN}/sendMessage",
@@ -59,8 +76,10 @@ def send_telegram(text):
     )
     resp.raise_for_status()
 
+
 def clean_url(url):
     return url.split("?")[0].split("#")[0].rstrip("/")
+
 
 def title_from_url(url):
     slug = urlparse(url).path.rstrip("/").split("/")[-1]
@@ -69,6 +88,7 @@ def title_from_url(url):
     slug = re.sub(r"-\d{6,}$", "", slug)
     slug = slug.lstrip("_").replace("-", " ")
     return slug.title().strip()[:110]
+
 
 def find_price(tag):
     node = tag
@@ -83,6 +103,7 @@ def find_price(tag):
         node = node.parent
     return "—"
 
+
 def extract_products(store, html):
     soup = BeautifulSoup(html, "html.parser")
     items = {}
@@ -92,15 +113,35 @@ def extract_products(store, html):
 
         full = None
         if store == "Teknosa Outlet" and "-p-" in href:
-            full = href if href.startswith("http") else "https://www." + f"teknosa.com{href}"
+            full = (
+                href
+                if href.startswith("http")
+                else "https://www." + "teknosa.com" + href
+            )
         elif store == "MediaMarkt Outlet" and "/product/" in href:
-            full = href if href.startswith("http") else "https://www." + f"mediamarkt.com.tr{href}"
-        elif store == "Vatan Fırsat" and href.endswith(".html") and "/firsat-urunler" not in href:
-            full = href if href.startswith("http") else "https://www." + f"vatanbilgisayar.com{href}"
+            full = (
+                href
+                if href.startswith("http")
+                else "https://www." + "mediamarkt.com.tr" + href
+            )
+        elif (
+            store == "Vatan Fırsat"
+            and href.endswith(".html")
+            and "/firsat-urunler" not in href
+        ):
+            full = (
+                href
+                if href.startswith("http")
+                else "https://www." + "vatanbilgisayar.com" + href
+            )
         elif store.startswith("Amazon") and "/dp/" in href:
             asin_match = re.search(r"/dp/([A-Z0-9]{10})", href)
             if asin_match:
-                full = "https://www." + f"amazon.com.tr/dp/{asin_match.group(1)}"
+                full = (
+                    "https://www."
+                    + "amazon.com.tr"
+                    + f"/dp/{asin_match.group(1)}"
+                )
 
         if not full:
             continue
@@ -111,7 +152,9 @@ def extract_products(store, html):
             title = title_from_url(full)
         if len(title) < 8:
             continue
-        if ANAHTAR_KELIMELER and not any(k.lower() in title.lower() for k in ANAHTAR_KELIMELER):
+        if ANAHTAR_KELIMELER and not any(
+            k.lower() in title.lower() for k in ANAHTAR_KELIMELER
+        ):
             continue
 
         price = find_price(a)
@@ -119,8 +162,13 @@ def extract_products(store, html):
             items[full] = {"title": title[:110], "price": price}
     return items
 
+
 def main():
-    raw_seen = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
+    raw_seen = (
+        json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        if STATE_FILE.exists()
+        else {}
+    )
     seen = {clean_url(k): v for k, v in raw_seen.items()}
     first_run = len(seen) == 0
     counts = {}
@@ -152,10 +200,13 @@ def main():
                 counts[store] = f"Hata: {exc}"
         browser.close()
 
-    STATE_FILE.write_text(json.dumps(seen, ensure_ascii=False, indent=2), encoding="utf-8")
+    STATE_FILE.write_text(
+        json.dumps(seen, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     if first_run:
         ozet = "\n".join(f"- {k}: {v}" for k, v in counts.items())
         send_telegram(f"Outlet takip başladı. İlk tarama:\n{ozet}")
+
 
 if __name__ == "__main__":
     main()
