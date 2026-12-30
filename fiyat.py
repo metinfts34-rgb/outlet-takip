@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
@@ -9,6 +10,7 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 TG_API_BASE = "https://api." + "telegram.org"
+TR_TZ = timezone(timedelta(hours=3))
 
 INDIRIM_URLS = {
     "Akakçe Fiyatı Düşenler": (
@@ -59,6 +61,7 @@ STATE_FILE = Path("indirim_gorulen.json")
 FIYAT_TG_TOKEN = os.environ["FIYAT_TG_TOKEN"].strip()
 TG_CHAT_ID = os.environ["TG_CHAT_ID"].strip()
 
+
 def send_telegram(text):
     for attempt in range(3):
         try:
@@ -73,8 +76,10 @@ def send_telegram(text):
             print(f"Telegram deneme {attempt + 1} başarısız: {exc}")
             time.sleep(3)
 
+
 def clean_url(url):
     return url.split("?")[0].split("#")[0].rstrip("/")
+
 
 def title_from_url(url):
     slug = urlparse(url).path.rstrip("/").split("/")[-1]
@@ -84,18 +89,42 @@ def title_from_url(url):
     slug = slug.lstrip("_").replace("-", " ")
     return slug.title().strip()[:110]
 
+
+def find_title(tag, raw_title, url):
+    if len(raw_title) >= 12 and raw_title.lower() not in BAD_TITLES:
+        return raw_title[:110]
+    node = tag
+    for _ in range(5):
+        if not node:
+            break
+        h2 = node.find("h2")
+        if h2:
+            h2_text = " ".join(h2.get_text().split())
+            if len(h2_text) >= 12:
+                return h2_text[:110]
+        node = node.parent
+    return title_from_url(url)
+
+
 def find_price(tag):
     node = tag
     for _ in range(5):
         if not node:
             break
         text = " ".join(node.get_text().split())
-        if len(text) <= 450:
-            matches = PRICE_RE.findall(text)
+        if len(text) <= 500:
+            cleaned = re.sub(
+                r"\d+\s*[x×]\s*\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL",
+                "",
+                text,
+                flags=re.IGNORECASE,
+            )
+            matches = PRICE_RE.findall(cleaned)
             if matches:
-                return matches[-1]
+                return matches[0]
         node = node.parent
     return "—"
+
 
 def extract_deals(source, html):
     soup = BeautifulSoup(html, "html.parser")
@@ -154,9 +183,7 @@ def extract_deals(source, html):
             continue
 
         full = clean_url(full)
-        title = raw_title
-        if len(title) < 12 or title.lower() in BAD_TITLES:
-            title = title_from_url(full)
+        title = find_title(a, raw_title, full)
         if len(title) < 8:
             continue
         if ANAHTAR_KELIMELER and not any(
@@ -169,6 +196,7 @@ def extract_deals(source, html):
             items[full] = {"title": title[:110], "price": price}
     return items
 
+
 def main():
     seen = (
         json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -177,6 +205,7 @@ def main():
     )
     first_run = len(seen) == 0
     counts = {}
+    new_messages = []
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -198,10 +227,9 @@ def main():
                     if link not in seen:
                         seen[link] = meta
                         if not first_run:
-                            send_telegram(
-                                f"Yeni İndirim ({source})\n{meta['title']}\nFiyat: {meta['price']}\n{link}"
+                            new_messages.append(
+                                f"🆕 Yeni İndirim ({source})\n{meta['title']}\nFiyat: {meta['price']}\n{link}"
                             )
-                            time.sleep(0.5)
             except Exception as exc:
                 counts[source] = f"Hata: {exc}"
         browser.close()
@@ -212,6 +240,17 @@ def main():
     if first_run:
         ozet = "\n".join(f"- {k}: {v}" for k, v in counts.items())
         send_telegram(f"İndirim takip botu başladı. İlk tarama:\n{ozet}")
+    elif new_messages:
+        saat = datetime.now(TR_TZ).strftime("%H:%M")
+        send_telegram(
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            f"🆕 YENİ TARAMA — {saat} ({len(new_messages)} yeni ürün)\n"
+            "━━━━━━━━━━━━━━━━━━━━"
+        )
+        for msg in new_messages:
+            send_telegram(msg)
+            time.sleep(0.5)
+
 
 if __name__ == "__main__":
     main()
