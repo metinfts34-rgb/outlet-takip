@@ -24,4 +24,4 @@ jobs:
           git config user.name "outlet-bot"
           git config user.email "bot@github.com"
           git add indirim_gorulen.json
-          git diff --cached --quiet || (git pull --rebase && git commit -m "indirimler guncellendi" && git push)
+          git diff --cached --quiet || (git commit -m "indirimler guncellendi" && git pull --rebase && git push)
