@@ -43,7 +43,6 @@ STATE_FILE = Path("indirim_gorulen.json")
 FIYAT_TG_TOKEN = os.environ["FIYAT_TG_TOKEN"].strip()
 TG_CHAT_ID = os.environ["TG_CHAT_ID"].strip()
 
-
 def send_telegram(text):
     resp = requests.post(
         f"{TG_API_BASE}/bot{FIYAT_TG_TOKEN}/sendMessage",
@@ -52,10 +51,8 @@ def send_telegram(text):
     )
     resp.raise_for_status()
 
-
 def clean_url(url):
     return url.split("?")[0].split("#")[0].rstrip("/")
-
 
 def title_from_url(url):
     slug = urlparse(url).path.rstrip("/").split("/")[-1]
@@ -64,7 +61,6 @@ def title_from_url(url):
     slug = re.sub(r"-\d{6,}$", "", slug)
     slug = slug.lstrip("_").replace("-", " ")
     return slug.title().strip()[:110]
-
 
 def find_price(tag):
     node = tag
@@ -78,7 +74,6 @@ def find_price(tag):
                 return matches[-1]
         node = node.parent
     return "—"
-
 
 def extract_deals(source, html):
     soup = BeautifulSoup(html, "html.parser")
@@ -151,7 +146,6 @@ def extract_deals(source, html):
             items[full] = {"title": title[:110], "price": price}
     return items
 
-
 def main():
     seen = (
         json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -194,7 +188,6 @@ def main():
     if first_run:
         ozet = "\n".join(f"- {k}: {v}" for k, v in counts.items())
         send_telegram(f"İndirim takip botu başladı. İlk tarama:\n{ozet}")
-
 
 if __name__ == "__main__":
     main()
