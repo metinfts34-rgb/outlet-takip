@@ -1,6 +1,8 @@
 import json
 import os
 import re
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
@@ -8,6 +10,7 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 TG_API_BASE = "https://api." + "telegram.org"
+TR_TZ = timezone(timedelta(hours=3))
 
 URLS = {
     "Teknosa Outlet": "https://www." + "teknosa.com" + "/outlet",
@@ -61,7 +64,9 @@ URLS = {
 
 ANAHTAR_KELIMELER = []
 BAD_TITLES = {"alışverişe başla", "incele", "sepete ekle", "ürünü incele", "detaylar"}
-PRICE_RE = re.compile(r"(\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL|₺\s*\d{1,3}(?:\.\d{3})+)")
+PRICE_RE = re.compile(
+    r"(\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL|₺\s*\d{1,3}(?:\.\d{3})+(?:,\d{2})?)"
+)
 
 STATE_FILE = Path("gorulen_urunler.json")
 TG_TOKEN = os.environ["TG_TOKEN"].strip()
@@ -69,12 +74,18 @@ TG_CHAT_ID = os.environ["TG_CHAT_ID"].strip()
 
 
 def send_telegram(text):
-    resp = requests.post(
-        f"{TG_API_BASE}/bot{TG_TOKEN}/sendMessage",
-        data={"chat_id": TG_CHAT_ID, "text": text},
-        timeout=20,
-    )
-    resp.raise_for_status()
+    for attempt in range(3):
+        try:
+            resp = requests.post(
+                f"{TG_API_BASE}/bot{TG_TOKEN}/sendMessage",
+                data={"chat_id": TG_CHAT_ID, "text": text},
+                timeout=20,
+            )
+            resp.raise_for_status()
+            return
+        except requests.RequestException as exc:
+            print(f"Telegram deneme {attempt + 1} başarısız: {exc}")
+            time.sleep(3)
 
 
 def clean_url(url):
@@ -90,16 +101,38 @@ def title_from_url(url):
     return slug.title().strip()[:110]
 
 
+def find_title(tag, raw_title, url):
+    if len(raw_title) >= 12 and raw_title.lower() not in BAD_TITLES:
+        return raw_title[:110]
+    node = tag
+    for _ in range(5):
+        if not node:
+            break
+        h2 = node.find("h2")
+        if h2:
+            h2_text = " ".join(h2.get_text().split())
+            if len(h2_text) >= 12:
+                return h2_text[:110]
+        node = node.parent
+    return title_from_url(url)
+
+
 def find_price(tag):
     node = tag
     for _ in range(5):
         if not node:
             break
         text = " ".join(node.get_text().split())
-        if len(text) <= 450:
-            matches = PRICE_RE.findall(text)
+        if len(text) <= 500:
+            cleaned = re.sub(
+                r"\d+\s*[x×]\s*\d{1,3}(?:\.\d{3})+(?:,\d{2})?\s*TL",
+                "",
+                text,
+                flags=re.IGNORECASE,
+            )
+            matches = PRICE_RE.findall(cleaned)
             if matches:
-                return matches[-1]
+                return matches[0]
         node = node.parent
     return "—"
 
@@ -147,9 +180,7 @@ def extract_products(store, html):
             continue
 
         full = clean_url(full)
-        title = raw_title
-        if len(title) < 12 or title.lower() in BAD_TITLES:
-            title = title_from_url(full)
+        title = find_title(a, raw_title, full)
         if len(title) < 8:
             continue
         if ANAHTAR_KELIMELER and not any(
@@ -172,6 +203,7 @@ def main():
     seen = {clean_url(k): v for k, v in raw_seen.items()}
     first_run = len(seen) == 0
     counts = {}
+    new_messages = []
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -193,8 +225,8 @@ def main():
                     if link not in seen:
                         seen[link] = meta
                         if not first_run:
-                            send_telegram(
-                                f"Yeni Outlet ({store})\n{meta['title']}\nFiyat: {meta['price']}\n{link}"
+                            new_messages.append(
+                                f"🆕 Yeni Outlet ({store})\n{meta['title']}\nFiyat: {meta['price']}\n{link}"
                             )
             except Exception as exc:
                 counts[store] = f"Hata: {exc}"
@@ -206,6 +238,16 @@ def main():
     if first_run:
         ozet = "\n".join(f"- {k}: {v}" for k, v in counts.items())
         send_telegram(f"Outlet takip başladı. İlk tarama:\n{ozet}")
+    elif new_messages:
+        saat = datetime.now(TR_TZ).strftime("%H:%M")
+        send_telegram(
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            f"🆕 YENİ TARAMA — {saat} ({len(new_messages)} yeni ürün)\n"
+            "━━━━━━━━━━━━━━━━━━━━"
+        )
+        for msg in new_messages:
+            send_telegram(msg)
+            time.sleep(0.5)
 
 
 if __name__ == "__main__":
