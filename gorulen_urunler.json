@@ -2194,5 +2194,57 @@
   "https://www.amazon.com.tr/dp/B0GFXBW7YX": {
     "title": "PRIME-850G | 80 PLUS Gold, Cybenetics Gold, Tam Modüler, ATX 3.1, PCIe 5.1, 12V-2x6 Kablo, Çift Rulmanlı Rulma",
     "price": "7.999,00 TL"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_apple-outlet-mw103tuamacbook-airapple-m4-islemci-10-cekirdek-cpu-10-cekirdek-gpu16gb-ram512gb-ssd136-yildiz-isigi-3102148.html": {
+    "title": "APPLE OUTLET MW103TU/A/MacBook Air/Apple M4 İşlemci (10 Çekirdek CPU-10 Çekirdek GPU)/16GB RAM/512GB SSD/13.6\"",
+    "price": "₺61.997"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_asus-outlet-rog-strix-g18-g815jmr-s9041w-intelr-coretm-i9-14900hx-16-gb-ram-1-tb-ssd-rtx-5060-18-w11-gaming-laptop-3126548.html": {
+    "title": "ASUS OUTLET ROG Strix G18 G815JMR-S9041W/ Intel® Core™ I9-14900HX/ 16 GB Ram/ 1 TB SSD/ RTX 5060/ 18\"/ W11 Gam",
+    "price": "₺142.197"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_tefal-outlet-fv2868-express-steam-buharli-utu-v16124559-3084012.html": {
+    "title": "TEFAL OUTLET FV2868 Express Steam+ Buharlı Ütü Mavi Gri",
+    "price": "₺1.999"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_samsung-outlet-galaxy-watch7-44mm-akilli-saat-gumus-3102457.html": {
+    "title": "SAMSUNG OUTLET Galaxy Watch7 44mm Akıllı Saat Gümüş",
+    "price": "₺9.097"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_tefal-outlet-fv8066-puregliss-buharli-utu-siyah-yesil-3113352.html": {
+    "title": "TEFAL OUTLET FV8066 Puregliss Buharlı Ütü Siyah Yeşil",
+    "price": "₺2.299"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_tefal-outlet-fv8066-puregliss-buharli-utu-siyah-yesil-3114251.html": {
+    "title": "TEFAL OUTLET FV8066 Puregliss Buharlı Ütü Siyah Yeşil",
+    "price": "₺2.299"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_huawei-outlet-watch-fit-4-akilli-saat-siyah-3121019.html": {
+    "title": "HUAWEI OUTLET Watch Fit 4 Akıllı Saat Siyah",
+    "price": "₺5.397"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_asus-outlet-vivobook-15-x1504va-bq5383wintelr-coretm-5-120u-islemci8-gb-ram512-gb-ssd156w11-laptop-mavi-3122137.html": {
+    "title": "ASUS OUTLET Vivobook 15 X1504VA-BQ5383W/Intel® Core™ 5 120U İşlemci/8 GB RAM/512 GB SSD/15.6\"/W11 Laptop Mavi",
+    "price": "₺30.597"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_dreame-outlet-x60-ultra-complete-robot-supurge-3124394.html": {
+    "title": "DREAME OUTLET X60 Ultra Complete Robot Süpürge",
+    "price": "₺63.747"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_grundig-outlet-gpwm-102644-mg-a-enerji-sinifi-10-kg-1200-devir-camasir-makinesi-koyu-gri-3125070.html": {
+    "title": "GRUNDIG OUTLET GPWM 102644 MG A Enerji Sınıfı 10 kg 1200 Devir Çamaşır Makinesi Koyu Gri",
+    "price": "₺24.647"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_bosch-outlet-bcrdw3bx-robot-supurge-siyah-3125112.html": {
+    "title": "BOSCH OUTLET BCRDW3BX Robot Süpürge Siyah",
+    "price": "₺38.199"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_apple-outlet-iphone-15-128-gb-akilli-telefon-mavi-mtp43tua-3125402.html": {
+    "title": "APPLE OUTLET iPhone 15 128 GB Akıllı Telefon Mavi MTP43TU/A",
+    "price": "₺52.197"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_dyson-v15-detect-kablosuz-sarjli-dikey-supurge-sari-nikel-1232522.html": {
+    "title": "Dyson V15 Detect Kablosuz Sarjli Dikey Supurge Sari Nikel",
+    "price": "—"
   }
 }
