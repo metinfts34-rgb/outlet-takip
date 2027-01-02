@@ -2818,5 +2818,25 @@
   "https://www.amazon.com.tr/dp/B0G3VXPXGB": {
     "title": "Seçenekleri gör",
     "price": "—"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_monster-outlet-abra-a5-v2157intel-core-i5-12450h8-gb-ram500gb-ssdrtx-3050156-144-hzw11-laptop-3126324.html": {
+    "title": "MONSTER OUTLET Abra A5 V21.5.7/Intel Core i5 12450H/8 GB Ram/500GB SSD/RTX 3050/15.6\" 144 Hz/W11 Laptop",
+    "price": "₺43.647"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_apple-outlet-iphone-15-128-gb-akilli-telefon-siyah-mtp03tua-3126485.html": {
+    "title": "APPLE OUTLET iPhone 15 128 GB Akıllı Telefon Siyah MTP03TU/A",
+    "price": "₺52.197"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_apple-outlet-mjrr4tua-iphone-18-pro-256-gb-akilli-telefon-bordo-3126708.html": {
+    "title": "APPLE OUTLET MJRR4TU/A iPhone 18 Pro 256 GB Akıllı Telefon Bordo",
+    "price": "₺137.997"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_philips-outlet-xv511301-oneup-5000-serisi-elektrikli-mop-3126816.html": {
+    "title": "PHILIPS OUTLET XV5113/01 OneUp 5000 Serisi Elektrikli Mop",
+    "price": "₺4.157"
+  },
+  "https://www.mediamarkt.com.tr/tr/product/_apple-outlet-iphone-17-pro-max-256-gb-akilli-telefon-kozmik-turuncu-mfyn4tua-3127387.html": {
+    "title": "APPLE OUTLET iPhone 17 Pro Max 256 GB Akıllı Telefon Kozmik Turuncu MFYN4TU/A",
+    "price": "₺107.097"
   }
 }
